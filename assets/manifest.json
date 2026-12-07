@@ -1,0 +1,17 @@
+{
+  "name": "SutraFlow Trading Desk",
+  "short_name": "SutraFlow Desk",
+  "description": "Sovereign AI Trading Cockpit with Zero-Knowledge BYOK Vault, Multi-Broker OCO Execution, GEX, and Order Flow Tape.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090B11",
+  "theme_color": "#0284C7",
+  "icons": [
+    {
+      "src": "/assets/sutra-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# SutraFlow Trading Desk — Strict Zero-Secret .gitignore
+# Never commit encrypted vaults, databases, logs, virtualenvs, or personal reports.
+
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Encrypted BYOK vaults, SQLite caches, and trade logs
+cache/
+logs/
+dist/
+*.enc
+*.enc.json
+*.db
+*.sqlite
+*.jsonl
+*.log
+
+# Environment & secret files
+.env
+.env.*
+!.env.example
+*secret*
+*credential*
+
+# Personal research PDFs & snapshots
+*.pdf
+desktop.ini

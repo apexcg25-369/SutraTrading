@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SutraFlow Trading &amp; Valuation Engine &mdash; AI Semiconductor Basket (11/18/2026)</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #3b82f6;
+    --primary-dark: #0f172a;
+    --accent: #10b981;
+    --gold: #d97706;
+    --danger: #ef4444;
+    --purple: #7c3aed;
+    --bg-main: #f8fafc;
+    --card-bg: #ffffff;
+    --border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+  }
+  @page { size: letter; margin: 0.5in; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+    color: var(--text-main);
+    background: var(--bg-main);
+    padding: 24px;
+    margin: 0;
+  }
+  .container {
+    max-width: 1050px;
+    margin: 0 auto;
+    background: var(--card-bg);
+    border-radius: 14px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.08), 0 8px 10px -6px rgba(0,0,0,0.04);
+    padding: 36px 40px;
+    border: 1px solid var(--border);
+  }
+  .print-bar {
+    position: sticky;
+    top: 0;
+    background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+    color: white;
+    padding: 14px 24px;
+    margin: -36px -40px 28px -40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    z-index: 100;
+  }
+  .print-bar span { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.3px; }
+  .btn-group { display: flex; gap: 10px; }
+  .print-btn {
+    background: #ffffff;
+    color: #1e3a8a;
+    border: none;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  .print-btn:hover { background: #f1f5f9; transform: translateY(-1px); }
+  .header-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--primary-light);
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  h1 {
+    color: var(--primary-dark);
+    font-size: 22pt;
+    font-weight: 800;
+    margin: 4px 0 6px 0;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    font-size: 11pt;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  h2 {
+    color: var(--primary);
+    font-size: 13.5pt;
+    font-weight: 700;
+    margin-top: 32px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 6px;
+  }
+  h3 {
+    color: var(--primary-dark);
+    font-size: 11pt;
+    font-weight: 700;
+    margin-top: 18px;
+    margin-bottom: 8px;
+  }
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 20px 0 28px 0;
+  }
+  .kpi-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .kpi-card.highlight {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(217, 119, 6, 0.12) 100%);
+    border-color: rgba(217, 119, 6, 0.35);
+  }
+  .kpi-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+  .kpi-val { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); }
+  .kpi-card.highlight .kpi-val { color: #047857; }
+  .kpi-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; margin: 16px 0 24px 0; font-size: 9.5pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background-color: #f1f5f9; font-weight: 700; color: #0f172a; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.3px; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .tag-green { background: #dcfce7; color: #15803d; }
+  .tag-amber { background: #fef3c7; color: #b45309; }
+  .tag-red { background: #fee2e2; color: #b91c1c; }
+  .tag-blue { background: #dbeafe; color: #1d4ed8; }
+  .tag-purple { background: #f3e8ff; color: #7e22ce; }
+  /* Alert Callouts */
+  .callout {
+    border-left: 4px solid var(--primary-light);
+    background-color: #eff6ff;
+    padding: 14px 18px;
+    margin: 18px 0;
+    border-radius: 0 8px 8px 0;
+    font-size: 9.5pt;
+  }
+  .callout.danger {
+    border-left-color: var(--danger);
+    background-color: #fef2f2;
+    color: #991b1b;
+  }
+  .callout.success {
+    border-left-color: var(--accent);
+    background-color: #f0fdf4;
+    color: #166534;
+  }
+  .callout.gold {
+    border-left-color: var(--gold);
+    background-color: #fffbeb;
+    color: #92400e;
+  }
+  /* Phase Pipeline Cards */
+  .phase-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  }
+  .phase-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .phase-title {
+    font-size: 11pt;
+    font-weight: 700;
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .phase-step {
+    background: var(--primary);
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+  }
+  /* Valuation Matrix Cards */
+  .val-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .val-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 20px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .val-card.featured {
+    border: 2px solid #10b981;
+    background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
+    box-shadow: 0 8px 16px -4px rgba(16, 185, 129, 0.15);
+  }
+  .val-card-header { font-size: 0.85rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+  .val-amount { font-size: 1.8rem; font-weight: 900; margin: 10px 0; }
+  .val-card.featured .val-amount { color: #047857; }
+  .val-desc { font-size: 8.5pt; color: #475569; line-height: 1.5; }
+  .val-list { margin: 12px 0 0 0; padding-left: 18px; font-size: 8.5pt; color: #334155; }
+  .val-list li { margin-bottom: 4px; }
+  @media print {
+    .print-bar { display: none !important; }
+    body { padding: 0; background: #ffffff; }
+    .container { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+    .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    .val-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+<style>.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .page-break { page-break-before: always; }</style>
+</head>
+<body>
+<div class="container">
+  <div class="print-bar">
+    <span>&#128200; <strong>SutraFlow Trading &amp; Valuation Engine</strong> &mdash; AI Semiconductor Basket</span>
+    <div class="btn-group"><button class="print-btn" onclick="window.print()">&#128424;&#65039; Print / Save PDF</button></div>
+  </div>
+
+  <span class="header-badge">SutraFlow Trading Engine &bull; Massive API + Algorithmic Theory + Allen Framework</span>
+  <h1>SUTRAFLOW TRADING &amp; VALUATION ENGINE &trade;</h1>
+  <div style="font-size:13pt;font-weight:700;color:#1e3a8a;margin-bottom:6px;">UNIFIED CASE ANALYSIS: LIVE MASSIVE DATA, ALGORITHMIC SIGNALS, OPTIONS FLOW &amp; SYSTEM IMPROVEMENTS</div>
+  <div class="subtitle">
+    <strong>Basket:</strong> <code>SITM</code>, <code>AVGO</code>, <code>AMD</code>, <code>MRVL</code>, <code>NVDA</code> &bull;
+    <strong>Data Source:</strong> Massive API (251-Day OHLCV, Options Contracts) &bull;
+    <strong>Date:</strong> November 18, 2026
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-title">Oversold Mean-Reversion</div>
+      <div class="kpi-val" style="color:#b91c1c;">NVDA $155.46</div>
+      <div class="kpi-sub">RSI(14) 22.50 | 1.72x Vol | -23.7% vs SMA200</div>
+    </div>
+    <div class="kpi-card highlight">
+      <div class="kpi-title">Highest-Beta Pullback</div>
+      <div class="kpi-val">SITM $422.27</div>
+      <div class="kpi-sub">Inside &lt;$450 Buy Zone | MACD Hist +5.02</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Trend Leader</div>
+      <div class="kpi-val" style="color:#15803d;">AMD $503.41</div>
+      <div class="kpi-sub">+18.2% Above SMA200 | MACD Hist +3.81</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Core FCF Anchor</div>
+      <div class="kpi-val" style="color:#1d4ed8;">AVGO $341.60</div>
+      <div class="kpi-sub">RSI 51.41 | Only -7.0% vs SMA200</div>
+    </div>
+  </div>
+
+  <h2>&#128202; I. LIVE MASSIVE API + ALGORITHMIC TECHNICAL MATRIX</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Ticker</th><th class="num">Close</th><th class="num">52W Range</th><th class="num">% Off High</th>
+        <th class="num">SMA 20 / 50 / 200</th><th class="num">vs SMA200</th><th class="num">RSI(14)</th>
+        <th class="num">MACD Hist</th><th class="num">Vol Ratio</th><th>Algorithmic Signal</th>
+      </tr>
+    </thead>
+    <tbody>
+    <tr>
+      <td><strong>SITM</strong></td>
+      <td class="num"><strong>$422.27</strong></td>
+      <td class="num">$243.68 &ndash; $901.81</td>
+      <td class="num">-53.2%</td>
+      <td class="num">$449.73 / $544.26 / $551.29</td>
+      <td class="num">-23.4%</td>
+      <td class="num"><strong>41.27</strong></td>
+      <td class="num">+5.02</td>
+      <td class="num">0.54x</td>
+      <td><span class="tag tag-amber">High-Beta Pullback / MACD Turn</span></td>
+    </tr>
+    <tr>
+      <td><strong>AVGO</strong></td>
+      <td class="num"><strong>$341.60</strong></td>
+      <td class="num">$289.77 &ndash; $495.00</td>
+      <td class="num">-31.0%</td>
+      <td class="num">$331.26 / $344.35 / $367.49</td>
+      <td class="num">-7.0%</td>
+      <td class="num"><strong>51.41</strong></td>
+      <td class="num">+3.41</td>
+      <td class="num">0.94x</td>
+      <td><span class="tag tag-blue">Core Anchor / Reclaiming SMA20</span></td>
+    </tr>
+    <tr>
+      <td><strong>AMD</strong></td>
+      <td class="num"><strong>$503.41</strong></td>
+      <td class="num">$188.22 &ndash; $658.52</td>
+      <td class="num">-23.6%</td>
+      <td class="num">$515.77 / $555.04 / $425.74</td>
+      <td class="num">+18.2%</td>
+      <td class="num"><strong>46.63</strong></td>
+      <td class="num">+3.81</td>
+      <td class="num">0.99x</td>
+      <td><span class="tag tag-green">Trend Leader (+18.2% vs SMA200)</span></td>
+    </tr>
+    <tr>
+      <td><strong>MRVL</strong></td>
+      <td class="num"><strong>$148.74</strong></td>
+      <td class="num">$70.69 &ndash; $329.88</td>
+      <td class="num">-54.9%</td>
+      <td class="num">$185.58 / $226.11 / $187.68</td>
+      <td class="num">-20.7%</td>
+      <td class="num"><strong>34.16</strong></td>
+      <td class="num">-1.50</td>
+      <td class="num">0.87x</td>
+      <td><span class="tag tag-amber">Deep Pullback (-54.9% off 52W High)</span></td>
+    </tr>
+    <tr>
+      <td><strong>NVDA</strong></td>
+      <td class="num"><strong>$155.46</strong></td>
+      <td class="num">$148.80 &ndash; $243.37</td>
+      <td class="num">-36.1%</td>
+      <td class="num">$192.59 / $211.76 / $203.87</td>
+      <td class="num">-23.7%</td>
+      <td class="num"><strong>22.50</strong></td>
+      <td class="num">-4.00</td>
+      <td class="num">1.72x</td>
+      <td><span class="tag tag-red">Oversold Mean Reversion (RSI 22.5)</span></td>
+    </tr></tbody>
+  </table>
+
+  <h2>&#128176; II. FUNDAMENTAL TARGETS (AUG 5, 2026) VS. LIVE PRICE (NOV 18, 2026)</h2>
+  <table>
+    <thead><tr><th>Ticker</th><th class="num">Live Close</th><th>Allen's Aug 5 Scenario Targets</th><th>Current Valuation Posture</th></tr></thead>
+    <tbody>
+    <tr>
+      <td><strong>SITM</strong></td>
+      <td class="num"><strong>$422.27</strong></td>
+      <td>Bear $250 | Base $450 | Bull $650</td>
+      <td><span class="tag tag-amber">Inside &lt;$450 Aggressive Buy Zone</span></td>
+    </tr>
+    <tr>
+      <td><strong>AVGO</strong></td>
+      <td class="num"><strong>$341.60</strong></td>
+      <td>Bear $300 | Base $450-$500 | Bull $600</td>
+      <td><span class="tag tag-blue">Between Bear &amp; Base</span></td>
+    </tr>
+    <tr>
+      <td><strong>AMD</strong></td>
+      <td class="num"><strong>$503.41</strong></td>
+      <td>Bear $350 | Base $550-$650 | Bull $700+</td>
+      <td><span class="tag tag-green">Below Base ($550+)</span></td>
+    </tr>
+    <tr>
+      <td><strong>MRVL</strong></td>
+      <td class="num"><strong>$148.74</strong></td>
+      <td>Bear $150 | Base $225-$275 | Bull $325+</td>
+      <td><span class="tag tag-amber">At Bear Floor ($148.74)</span></td>
+    </tr>
+    <tr>
+      <td><strong>NVDA</strong></td>
+      <td class="num"><strong>$155.46</strong></td>
+      <td>Bear $175 | Base $250-$300 | Bull $350+</td>
+      <td><span class="tag tag-red">11% Below Bear Target</span></td>
+    </tr></tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2>&#9881;&#65039; III. ALGORITHMIC THEORY &amp; OPTIONS FLOW SYNTHESIS</h2>
+  <div class="phase-box">
+    <div class="phase-header"><div class="phase-title"><span class="phase-step">1</span> Mean Reversion Engine (RSI &lt; 35 + SMA200 Deviation)</div><span class="tag tag-red">ACTIVE TRIGGER</span></div>
+    <p><strong>NVDA (RSI 22.50, -23.7% vs SMA200, 1.72x Vol)</strong> is in textbook capitulation territory near its $148.80 52-week low. <strong>MRVL (RSI 34.16, -54.9% off high)</strong> is sitting right on Allen's $150 Bear floor. Mean-reversion rules favor staggered tranche entries only after a daily reversal candle or RSI cross back above 30, with hard invalidation below 52W lows.</p>
+  </div>
+  <div class="phase-box">
+    <div class="phase-header"><div class="phase-title"><span class="phase-step">2</span> Momentum &amp; MACD Inflection</div><span class="tag tag-green">INFLECTING UP</span></div>
+    <p><strong>AMD ($503.41)</strong> is the sole basket member holding above its 200-day SMA (+18.2%) with a positive MACD histogram (+3.81). <strong>AVGO ($341.60)</strong> reclaimed its 20-day SMA ($331.26) with MACD Hist +3.41. <strong>SITM ($422.27)</strong> remains below SMA20/50/200 but shows early MACD histogram curl (+5.02) on light volume (0.54x).</p>
+  </div>
+  <div class="phase-box">
+    <div class="phase-header"><div class="phase-title"><span class="phase-step">3</span> Statistical Arbitrage / Dispersion Check</div><span class="tag tag-purple">PAIRS / DISPERSION</span></div>
+    <p>Wide relative-strength spread between <strong>AMD (+18.2% vs SMA200)</strong> and <strong>NVDA (-23.7% vs SMA200)</strong> — a 41.9 percentage point divergence inside the same AI compute sector. Watch for mean-reverting rotation back into NVDA/AVGO if NVDA holds $148.80.</p>
+  </div>
+  <div class="phase-box">
+    <div class="phase-header"><div class="phase-title"><span class="phase-step">4</span> Options Flow &amp; Massive Contract Audit</div><span class="tag tag-amber">TIER GAP FLAGGED</span></div>
+    <p>Massive <code>/v3/reference/options/contracts</code> is <strong>active</strong> (returns live contract symbols, strikes, expirations, and primary exchanges like <code>O:NVDA261118C00080000</code> on BATO). However, <code>/v3/snapshot/options/NVDA</code> returned <code>403 Forbidden</code>, meaning live Options Greeks, Implied Volatility (IV), Put/Call OI ratios, and institutional sweep flow are <strong>not unlocked</strong> on the current Massive key.</p>
+  </div>
+
+  <h2>&#128737;&#65039; IV. 3-TIER RISK &amp; EXECUTION PROTOCOL ($100,000 MODEL)</h2>
+  <div class="val-grid">
+    <div class="val-card">
+      <div><div class="val-card-header">Core Compounder</div><div class="val-amount">$45,000</div><div class="val-desc"><strong>AVGO (25%) + AMD (20%)</strong> &mdash; Relative strength &amp; FCF anchors above/near key SMAs.</div>
+      <ul class="val-list"><li>AVGO: $25k (Stop &lt; $315)</li><li>AMD: $20k (Stop &lt; $425 SMA200)</li></ul></div>
+    </div>
+    <div class="val-card featured">
+      <div><div class="val-card-header">Mean-Reversion + Growth</div><div class="val-amount">$45,000</div><div class="val-desc"><strong>SITM (25%) + NVDA (20%)</strong> &mdash; Scale in 3&ndash;4 tranches; never all-in on a falling knife.</div>
+      <ul class="val-list"><li>SITM: $25k across $380&ndash;$430</li><li>NVDA: $20k near $148&ndash;$156 support</li></ul></div>
+    </div>
+    <div class="val-card">
+      <div><div class="val-card-header">Tactical / Reserve</div><div class="val-amount">$10,000</div><div class="val-desc"><strong>MRVL (10%)</strong> &mdash; Wait for MACD histogram turn positive before sizing.</div>
+      <ul class="val-list"><li>MRVL: $10k (MACD Hist currently -1.50)</li><li>Max 1&ndash;2% account risk per stop</li></ul></div>
+    </div>
+  </div>
+
+  <h2>&#128295; V. AREAS WE CAN IMPROVE (SYSTEM &amp; STRATEGY AUDIT)</h2>
+  <div class="callout danger">
+    <strong>5 Concrete Upgrades to Close Current Blind Spots:</strong>
+    <ol style="margin:6px 0 0 18px;">
+      <li><strong>Options Flow &amp; IV Gap:</strong> Massive's <code>/v3/snapshot/options</code> is 403-gated on this tier. Add free Python <code>yfinance</code> option-chain scraping (Put/Call OI, IV, max pain) or upgrade Massive Options if you want real-time sweep flow.</li>
+      <li><strong>Rate-Limit Caching:</strong> Massive's 5 calls/min limit causes 429 errors on multi-ticker scans. Build a local SQLite/JSON OHLCV cache on Pinnacle Drive so repeat runs are instant.</li>
+      <li><strong>Financials &amp; SEC Filings Gap:</strong> <code>/vX/reference/financials</code> returned 404. Wire SEC EDGAR API (free, no key) to pull actual Q3 2026 10-Q revenue/margins (especially <code>SITM</code> post-Renesas Q3 numbers).</li>
+      <li><strong>Automated Backtester:</strong> We have the theory in <code>TRADING_INTELLIGENCE_BASELINE.md</code>, but no Python backtester yet to test win rate, max drawdown, and Sharpe ratio on 2-year Massive bars.</li>
+      <li><strong>100% Sector Correlation Risk:</strong> All 5 tickers are AI Semiconductors. Add non-correlated hedges (e.g., TLT, GLD, SPY, or cash-reserve rules) so one sector drawdown doesn't hit the whole book at once.</li>
+    </ol>
+  </div>
+
+  <div class="callout" style="margin-top:20px;font-size:8.8pt;">
+    <strong>[Notice:</strong> Quantitative market data pulled from Massive API on 2026-11-18. For research and educational decision-support only; verify live quotes, option chains, and earnings filings before executing trades.<strong>]</strong>
+  </div>
+</div>
+</body>
+</html>

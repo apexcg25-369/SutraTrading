@@ -1,0 +1,5 @@
+# SutraFlow Trading Desk v2.8 — Commercial BYOK Runtime Dependencies
+cryptography>=42.0.0
+yfinance>=0.2.40
+requests>=2.31.0
+ib_async>=1.0.3
