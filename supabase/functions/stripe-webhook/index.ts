@@ -129,10 +129,36 @@ serve(async (req) => {
     });
   }
 
-  // Note: Trigger transactional email (Resend/Postmark) here with `licenseKey`
-  // to session.customer_details?.email for automated delivery.
+  // Automated license delivery via Resend (activates when RESEND_API_KEY is set).
+  const resendKey = Deno.env.get("RESEND_API_KEY") ?? "";
+  const buyerEmail = session.customer_details?.email ?? session.customer_email ?? "";
+  let emailed = false;
+  if (resendKey && buyerEmail) {
+    const mailResp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: Deno.env.get("SUTRA_FROM_EMAIL") ?? "SutraFlow <support@sutraflow.app>",
+        to: [buyerEmail],
+        subject: `Your SutraFlow Trading Desk ${tier} License Key`,
+        text: [
+          `Thank you for purchasing SutraFlow Trading Desk (${tier}).`,
+          "",
+          `License Key: ${licenseKey}`,
+          "",
+          "Activate inside the app: Vault -> Account & License -> Paste Key.",
+          "Support: support@sutraflow.app",
+        ].join("\n"),
+      }),
+    });
+    emailed = mailResp.ok;
+  }
+
   return new Response(
-    JSON.stringify({ ok: true, tier, license_key_minted: true }),
+    JSON.stringify({ ok: true, tier, license_key_minted: true, emailed }),
     { status: 200, headers: { "Content-Type": "application/json" } },
   );
 });
