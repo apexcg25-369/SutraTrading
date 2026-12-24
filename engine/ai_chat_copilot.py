@@ -10,8 +10,9 @@ import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from broker_bridge import _get_env, get_alpaca_positions
+from broker_bridge import get_alpaca_positions
 from gex_engine import compute_gex_profile
+from llm_router import call_llm
 from sector_breadth import get_sector_breadth
 from sutra_market_engine import fetch_chart_candles, fetch_intraday_tilt_and_whales
 
@@ -123,6 +124,7 @@ def chat_with_copilot(
     ticker: str = "NVDA",
     history: list[dict] | None = None,
     include_live_context: bool = True,
+    model_id: str | None = None,
 ) -> dict:
     """Multi-turn conversational AI Co-Pilot with live SutraFlow cockpit telemetry."""
     msg = (message or "").strip()
@@ -149,58 +151,11 @@ def chat_with_copilot(
             messages.append({"role": role, "content": content})
     messages.append({"role": "user", "content": msg})
 
-    # 1. Groq (ultra-fast LPU)
-    groq_key = _get_env("GROQ_API_KEY")
-    if groq_key:
-        for mdl in ("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b"):
-            try:
-                reply = _call_openai_compat("https://api.groq.com/openai/v1/chat/completions", groq_key, mdl, messages, timeout=14)
-                if reply:
-                    return {"ok": True, "reply": reply, "provider": f"Groq ({mdl})", "ms": int((time.time() - t0) * 1000), "context": ctx}
-            except Exception:
-                continue
+    reply, provider = call_llm(messages, temperature=0.35, max_tokens=1100, model_id=model_id, timeout=18)
+    if reply:
+        return {"ok": True, "reply": reply, "provider": provider, "ms": int((time.time() - t0) * 1000), "context": ctx}
 
-    # 2. Local Ollama (RTX 4090 / On-Prem Priority)
-    try:
-        with urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=1.0) as r:
-            models = json.loads(r.read().decode("utf-8")).get("models") or []
-        if models:
-            mdl = models[0]["name"]
-            body = json.dumps({"model": mdl, "messages": messages, "stream": False}).encode("utf-8")
-            req = urllib.request.Request("http://127.0.0.1:11434/api/chat", data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=25) as r:
-                reply = (json.loads(r.read().decode("utf-8")).get("message") or {}).get("content", "").strip()
-            if reply:
-                return {"ok": True, "reply": reply, "provider": f"Ollama ({mdl})", "ms": int((time.time() - t0) * 1000), "context": ctx}
-    except Exception:
-        pass
-
-    # 3. Gemini API
-    gem_key = _get_env("GEMINI_API_KEY") or _get_env("GOOGLE_API_KEY")
-    if gem_key:
-        try:
-            convo = "\n".join(f"{m['role'].upper()}: {m['content']}" for m in messages[1:])
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gem_key}"
-            body = json.dumps({"contents": [{"parts": [{"text": f"{sys_prompt}\n\n{convo}"}]}]}).encode("utf-8")
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=18) as r:
-                reply = json.loads(r.read().decode("utf-8"))["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if reply:
-                return {"ok": True, "reply": reply, "provider": "Gemini 2.5 Flash", "ms": int((time.time() - t0) * 1000), "context": ctx}
-        except Exception:
-            pass
-
-    # 4. OpenAI API
-    oai_key = _get_env("OPENAI_API_KEY")
-    if oai_key:
-        try:
-            reply = _call_openai_compat("https://api.openai.com/v1/chat/completions", oai_key, "gpt-4o-mini", messages, timeout=18)
-            if reply:
-                return {"ok": True, "reply": reply, "provider": "OpenAI (gpt-4o-mini)", "ms": int((time.time() - t0) * 1000), "context": ctx}
-        except Exception:
-            pass
-
-    # 5. Deterministic quant fallback if no LLM key configured yet
+    # Deterministic quant fallback if no LLM key configured yet
     price = ctx.get("last_price")
     gex = ctx.get("gex") or {}
     tilt = ctx.get("order_flow_tilt") or {}

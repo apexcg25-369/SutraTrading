@@ -24,6 +24,8 @@ dist/
 *secret*
 *credential*
 
-# Personal research PDFs & snapshots
+# Personal research PDFs, founder handoff notes & snapshots
 *.pdf
+*.gdoc
+SESSION_HANDOFF_*.md
 desktop.ini

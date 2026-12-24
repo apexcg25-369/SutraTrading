@@ -44,96 +44,18 @@ def _try_llm_answer(ticker: str, snapshot: dict, question: str) -> tuple[str | N
     )
     user_prompt = f"Ticker: {ticker}\nLive Metrics:\n{json.dumps(snapshot, indent=2)}\n\nTrader Question: {question or 'Give me a sharp tactical briefing on what is happening right now and key levels to watch.'}"
 
-    # 1. Try Groq (sub-second LPU inference) if GROQ_API_KEY is set
-    groq_key = _get_env("GROQ_API_KEY")
-    if groq_key:
-        for groq_model in ("openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"):
-            try:
-                body = json.dumps({
-                    "model": groq_model,
-                    "messages": [
-                        {"role": "system", "content": sys_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                    "temperature": 0.2,
-                    "max_tokens": 1200,
-                }).encode("utf-8")
-                req = urllib.request.Request(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    data=body,
-                    headers={
-                        "Content-Type": "application/json",
-                        "Authorization": f"Bearer {groq_key}",
-                        "User-Agent": "SutraFlow/2.5",
-                    },
-                )
-                with urllib.request.urlopen(req, timeout=12) as r:
-                    txt = json.loads(r.read().decode("utf-8"))["choices"][0]["message"]["content"].strip()
-                if txt:
-                    return txt, f"Groq ({groq_model})"
-            except Exception:
-                continue
-
-    # 2. Try local Ollama on 127.0.0.1:11434 (fast 1.2s probe)
-    try:
-        req_tags = urllib.request.Request("http://127.0.0.1:11434/api/tags")
-        with urllib.request.urlopen(req_tags, timeout=1.2) as r:
-            models = json.loads(r.read().decode("utf-8")).get("models", [])
-        if models:
-            model_name = models[0]["name"]
-            body = json.dumps({
-                "model": model_name,
-                "messages": [
-                    {"role": "system", "content": sys_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "stream": False,
-            }).encode("utf-8")
-            req = urllib.request.Request("http://127.0.0.1:11434/api/chat", data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=25) as r:
-                txt = json.loads(r.read().decode("utf-8")).get("message", {}).get("content", "").strip()
-            if txt:
-                return txt, f"Ollama ({model_name})"
-    except Exception:
-        pass
-
-    # 2. Try Gemini API if key is present
-    gem_key = _get_env("GEMINI_API_KEY") or _get_env("GOOGLE_API_KEY")
-    if gem_key:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gem_key}"
-            body = json.dumps({"contents": [{"parts": [{"text": f"{sys_prompt}\n\n{user_prompt}"}]}]}).encode("utf-8")
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                d = json.loads(r.read().decode("utf-8"))
-                txt = d["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if txt:
-                return txt, "Gemini 2.5 Flash"
-        except Exception:
-            pass
-
-    # 3. Try OpenAI / Nebius compatible endpoint if key is present
-    oai_key = _get_env("OPENAI_API_KEY") or _get_env("NEBIUS_API_KEY")
-    if oai_key:
-        is_nebius = bool(_get_env("NEBIUS_API_KEY")) and not bool(_get_env("OPENAI_API_KEY"))
-        url = "https://api.studio.nebius.com/v1/chat/completions" if is_nebius else "https://api.openai.com/v1/chat/completions"
-        model = "meta-llama/Llama-3.3-70B-Instruct" if is_nebius else "gpt-4o-mini"
-        try:
-            body = json.dumps({
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": sys_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "temperature": 0.2,
-            }).encode("utf-8")
-            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "Authorization": f"Bearer {oai_key}"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                txt = json.loads(r.read().decode("utf-8"))["choices"][0]["message"]["content"].strip()
-            if txt:
-                return txt, f"{'Nebius' if is_nebius else 'OpenAI'} ({model})"
-        except Exception:
-            pass
+    from llm_router import call_llm
+    txt, provider = call_llm(
+        [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        temperature=0.2,
+        max_tokens=1200,
+        timeout=20,
+    )
+    if txt:
+        return txt, provider
 
     return None, "SutraFlow Quant Engine (Deterministic)"
 

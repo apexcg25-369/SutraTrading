@@ -1,0 +1,12 @@
+# SutraFlow v2.9 — Linux / Ubuntu Cron Schedule Example
+# Install with: crontab -e
+# Adjust /path/to/SutraTrading and python3 path to match your server.
+
+# 1. Optional weekly 5m bar refresh (Sunday 18:00 PT)
+0 18 * * 0 /usr/bin/python3 /path/to/SutraTrading/engine/backfill_5m.py >> /path/to/SutraTrading/logs/backfill.log 2>&1
+
+# 2. Nightly research loop at 02:00 PT (Mon-Fri)
+0 2 * * 1-5 /usr/bin/python3 /path/to/SutraTrading/engine/research_loop.py >> /path/to/SutraTrading/logs/research.log 2>&1
+
+# 3. Morning digest at 06:00 PT (Mon-Fri, 30 min before US open)
+0 6 * * 1-5 /usr/bin/python3 /path/to/SutraTrading/engine/morning_digest.py >> /path/to/SutraTrading/logs/digest.log 2>&1

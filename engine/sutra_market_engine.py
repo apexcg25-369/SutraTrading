@@ -23,7 +23,8 @@ CACHE_DB = os.path.join(BASE_DIR, "cache", "market_cache.db")
 os.makedirs(os.path.dirname(CACHE_DB), exist_ok=True)
 
 MASSIVE_BASE = "https://api.massive.com"
-SEC_HEADERS = {"User-Agent": "SutraFlowResearch/1.0 (pinnacleconsulting432@gmail.com)"}
+_CONTACT_EMAIL = os.environ.get("SUTRA_CONTACT_EMAIL", "support@sutraflow.app").strip()
+SEC_HEADERS = {"User-Agent": f"SutraFlowResearch/1.0 ({_CONTACT_EMAIL})"}
 
 
 def _get_massive_key() -> str:

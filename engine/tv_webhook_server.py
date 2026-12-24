@@ -19,8 +19,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from env_loader import load_dotenv_file
+load_dotenv_file()
 from ai_analyst import generate_ai_market_brief, generate_deep_written_analysis, save_written_report
 from ai_chat_copilot import chat_with_copilot
+from llm_router import get_available_models, set_active_model
+from supabase_sync import get_supabase_status, push_vault_envelope, sign_in_or_up
+from agent_desk import (
+    get_agent_desk_state,
+    run_scout_mission,
+    set_agent_desk_enabled,
+    start_agent_desk_worker,
+)
 from ai_feed_worker import get_ai_feed_snapshot, start_ai_feed_worker
 from auto_trader import (
     dismiss_pending_alert,
@@ -314,6 +324,8 @@ class TradingHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"ok": False, "error": str(e)})
         elif path == "/api/ai-feed":
             self._send_json(200, get_ai_feed_snapshot())
+        elif path == "/api/agent-desk":
+            self._send_json(200, get_agent_desk_state())
         elif path == "/api/ta-feed":
             raw_tks = qs.get("tickers", [""])[0].strip()
             tks = [x.strip().upper() for x in raw_tks.split(",") if x.strip()] if raw_tks else None
@@ -432,6 +444,10 @@ class TradingHandler(BaseHTTPRequestHandler):
             self._send_json(200, get_auto_trader_state())
         elif path == "/api/bots":
             self._send_json(200, get_bot_fleet_state())
+        elif path == "/api/ai/models":
+            self._send_json(200, get_available_models())
+        elif path == "/api/supabase/status":
+            self._send_json(200, get_supabase_status())
         elif path == "/api/alerts":
             items = []
             if os.path.exists(LOG_PATH):
@@ -682,6 +698,28 @@ class TradingHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"ok": False, "error": "alert_id required"})
                 return
             self._send_json(200, dismiss_fleet_alert(aid))
+        elif self.path == "/api/agent-desk/run":
+            try:
+                tk = str(data.get("ticker", "")).strip() or None
+                self._send_json(200, run_scout_mission(force_ticker=tk))
+            except Exception as e:
+                self._send_json(500, {"ok": False, "error": str(e)})
+        elif self.path == "/api/agent-desk/toggle":
+            self._send_json(200, set_agent_desk_enabled(bool(data.get("enabled", True))))
+        elif self.path == "/api/ai/model":
+            res = set_active_model(str(data.get("model", "auto")))
+            self._send_json(200 if res.get("ok") else 400, res)
+        elif self.path == "/api/supabase/auth":
+            res = sign_in_or_up(str(data.get("email", "")).strip().lower(), str(data.get("password", "")))
+            self._send_json(200 if res.get("ok") else 400, res)
+        elif self.path == "/api/supabase/sync":
+            import byok_vault
+            env = byok_vault._read_envelope()
+            if not env:
+                self._send_json(400, {"ok": False, "error": "No local vault envelope found in cache/."})
+            else:
+                res = push_vault_envelope(env)
+                self._send_json(200 if res.get("ok") else 400, res)
         elif self.path == "/api/ai-chat":
             try:
                 self._send_json(200, chat_with_copilot(
@@ -689,6 +727,7 @@ class TradingHandler(BaseHTTPRequestHandler):
                     ticker=str(data.get("ticker", "NVDA")),
                     history=data.get("history") if isinstance(data.get("history"), list) else [],
                     include_live_context=bool(data.get("include_live_context", True)),
+                    model_id=str(data.get("model") or "").strip() or None,
                 ))
             except Exception as e:
                 self._send_json(500, {"ok": False, "error": str(e)})
@@ -778,6 +817,7 @@ if __name__ == "__main__":
     set_fleet_risk_check_fn(_is_locked)
     start_ai_feed_worker()
     start_bot_fleet_worker()
+    start_agent_desk_worker()
     print(f"SutraFlow Trading Cockpit v2.6 (Multi-Broker + Bot Fleet + AI Feed) -> http://{host}:{port}/")
     print(f"TradingView Webhook Endpoint -> http://{host}:{port}/tv-webhook")
     ThreadingHTTPServer((host, port), TradingHandler).serve_forever()

@@ -17,11 +17,12 @@ VAULTS_DIR = os.path.join(BASE_DIR, "cache", "vaults")
 MASTER_VAULT_PATH = os.path.join(BASE_DIR, "cache", "master_account.enc")
 os.makedirs(VAULTS_DIR, exist_ok=True)
 
-MASTER_EMAIL = "pinnacleconsulting432@gmail.com"
+MASTER_EMAIL = os.environ.get("SUTRA_MASTER_EMAIL", "").strip().lower()
 
 
 def is_master_email(email: str) -> bool:
-    return (email or "").strip().lower() == MASTER_EMAIL
+    configured = os.environ.get("SUTRA_MASTER_EMAIL", MASTER_EMAIL).strip().lower()
+    return bool(configured) and (email or "").strip().lower() == configured
 
 
 def get_vault_path_for_email(email: str) -> str:

@@ -16,16 +16,21 @@ sys.path.insert(0, os.path.join(BASE_DIR, "engine"))
 
 from byok_vault import generate_license_key
 
-VERSION = "v2.8_BYOK"
+VERSION = "v2.9_BYOK"
 DIST_DIR = os.path.join(BASE_DIR, "dist")
 
 INCLUDE_FILES = [
     "LAUNCH_SUTRAFLOW_DESK.bat",
     "START_TRADING_WEBHOOK_SERVER.bat",
     "requirements.txt",
+    ".env.example",
     "tradingview_hud.html",
     "sutra_order_flow_tape.html",
     "sutra_ai_briefing.html",
+    "docs/EULA_AND_DISCLAIMER.md",
+    "docs/SUTRAFLOW_NIGHTLY_RESEARCH_LOOP_BLUEPRINT.md",
+    "scripts/cron_example.txt",
+    "scripts/setup_windows_tasks.ps1",
     "assets/sutra-logo.png",
     "assets/sutra_theme.css",
     "assets/gearbox.css",

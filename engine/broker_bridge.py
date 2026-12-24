@@ -12,6 +12,11 @@ import urllib.request
 
 def _get_env(name: str, default: str = "") -> str:
     try:
+        from env_loader import ensure_env_loaded
+        ensure_env_loaded()
+    except Exception:
+        pass
+    try:
         from byok_vault import get_vault_secret
         v_val = get_vault_secret(name)
         if v_val:

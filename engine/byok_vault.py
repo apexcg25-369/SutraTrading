@@ -46,6 +46,7 @@ KEY_SCHEMA: list[dict] = [
     {"key": "OPENAI_API_KEY", "label": "OpenAI API Key (Optional)", "group": "ai_data", "secret": True, "placeholder": "sk-..."},
     {"key": "GEMINI_API_KEY", "label": "Gemini API Key (Optional)", "group": "ai_data", "secret": True, "placeholder": "AIza..."},
     {"key": "MASSIVE_API_KEY", "label": "Massive / Polygon Data Key", "group": "ai_data", "secret": True, "placeholder": "Market data key"},
+    {"key": "NVIDIA_API_KEY", "label": "NVIDIA NIM API Key", "group": "ai_data", "secret": True, "placeholder": "nvapi-..."},
     {"key": "NEBIUS_API_KEY", "label": "Nebius / Custom LLM Key", "group": "ai_data", "secret": True, "placeholder": "Optional"},
     # Alerts & Webhook
     {"key": "TV_WEBHOOK_SECRET", "label": "TradingView Webhook Secret", "group": "alerts", "secret": True, "placeholder": "SUTRAFLOW_TV_LOCAL"},
@@ -111,6 +112,11 @@ def _write_envelope(dek: bytes, salt: bytes, payload: dict):
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(envelope, f, indent=2)
     os.replace(tmp_path, VAULT_PATH)
+    try:
+        from supabase_sync import push_vault_envelope
+        push_vault_envelope(envelope, payload.get("profile"), payload.get("license"))
+    except Exception:
+        pass
 
 
 def _sync_env_from_vault():
@@ -154,26 +160,49 @@ def validate_session(token: str | None) -> bool:
         return True
 
 
+def _license_hmac_secret() -> str:
+    """Private HMAC secret for offline fulfillment/dev only (set SUTRA_LICENSE_SECRET)."""
+    return (os.environ.get("SUTRA_LICENSE_SECRET") or "").strip()
+
+
 def validate_license_key(raw_key: str) -> dict:
-    """Validate structured SutraFlow license key (SUTRA-<TIER>-<CODE>-<CHK4>)."""
+    """Validate structured SutraFlow license key (SUTRA-<TIER>-<CODE>-<CHK4>).
+
+    Commercial security: never embed a shared signing salt in client code.
+    When SUTRA_LICENSE_SECRET is present (server/admin fulfillment), verify HMAC-SHA256.
+    Otherwise validate format only and require server-side Supabase redemption
+    via redeem_license_online() for paid tier activation.
+    """
     key = (raw_key or "").strip().upper()
     if not key:
         return {"valid": False, "tier": "COMMUNITY_BYOK", "status": "unlicensed", "label": "Local BYOK Edition"}
     parts = key.split("-")
     if len(parts) == 4 and parts[0] == "SUTRA" and parts[1] in ("PRO", "DESK", "INSTITUTIONAL", "FOUNDER", "TRIAL"):
-        body = f"{parts[0]}-{parts[1]}-{parts[2]}"
-        expected = hashlib.sha256(f"{body}:SUTRAFLOW-2026".encode("utf-8")).hexdigest()[:4].upper()
-        if hmac.compare_digest(parts[3], expected):
-            return {"valid": True, "tier": parts[1], "status": "active", "label": f"SutraFlow {parts[1].title()} License"}
+        secret = _license_hmac_secret()
+        if secret:
+            body = f"{parts[0]}-{parts[1]}-{parts[2]}"
+            expected = hmac.new(secret.encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()[:4].upper()
+            if hmac.compare_digest(parts[3], expected):
+                return {"valid": True, "tier": parts[1], "status": "active", "label": f"SutraFlow {parts[1].title()} License"}
+            return {"valid": False, "tier": "INVALID", "status": "invalid", "label": "Invalid License Signature"}
+        return {
+            "valid": False,
+            "tier": "COMMUNITY_BYOK",
+            "status": "server_verify_required",
+            "label": "Verify online via Supabase to activate paid tier",
+        }
     return {"valid": False, "tier": "INVALID", "status": "invalid", "label": "Invalid License Format"}
 
 
 def generate_license_key(tier: str = "PRO", code: str | None = None) -> str:
-    """Deterministic license key generator for commercial fulfillment."""
+    """Server/admin-only license key generator (requires SUTRA_LICENSE_SECRET env var)."""
+    secret = _license_hmac_secret()
+    if not secret:
+        raise RuntimeError("SUTRA_LICENSE_SECRET environment variable must be set to mint license keys.")
     t = tier.strip().upper()
     c = (code or secrets.token_hex(4)).upper()
     body = f"SUTRA-{t}-{c}"
-    chk = hashlib.sha256(f"{body}:SUTRAFLOW-2026".encode("utf-8")).hexdigest()[:4].upper()
+    chk = hmac.new(secret.encode("utf-8"), body.encode("utf-8"), hashlib.sha256).hexdigest()[:4].upper()
     return f"{body}-{chk}"
 
 

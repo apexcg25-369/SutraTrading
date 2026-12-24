@@ -10,14 +10,18 @@ import subprocess
 import urllib.request
 from datetime import date
 
+from env_loader import ensure_env_loaded
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DB = os.path.join(BASE_DIR, "cache", "market_cache.db")
 os.makedirs(os.path.dirname(CACHE_DB), exist_ok=True)
 
 
 def _get_env(name: str, default: str = "") -> str:
+    """Cross-platform env lookup (.env -> process env -> optional Windows User env)."""
+    ensure_env_loaded()
     val = os.environ.get(name)
-    if not val:
+    if not val and os.name == "nt":
         try:
             val = subprocess.check_output(
                 ["powershell", "-NoProfile", "-Command", f'[Environment]::GetEnvironmentVariable("{name}", "User")'],
