@@ -2,8 +2,8 @@
 
 **Vault Location:** `G:\My Drive\.GENIEFLOW_MASTER\01_TRADING\`  
 **Live Local Server:** `http://127.0.0.1:8787/` (`ThreadingHTTPServer` — `engine/tv_webhook_server.py`)  
-**Current Version:** `v2.8 BYOK` (live) → `v2.9 Nightly Research Loop` (blueprinted)  
-**Last Updated:** December 23, 2026
+**Current Version:** `v2.9 BYOK` (hardened, pushed to `origin/main` @ `3d27018`, scheduled hidden via `pythonw.exe`)  
+**Last Updated:** December 27, 2026
 
 > **Key Companion Docs**
 > - [`docs/COMMERCIAL_READINESS_AUDIT.md`](docs/COMMERCIAL_READINESS_AUDIT.md) — P0/P1/P2 audit before selling as a commercial service
@@ -84,9 +84,20 @@ flowchart TD
 - [x] **Lock down `supabase/schema.sql` `UPDATE`/`INSERT` triggers** on `sutra_profiles` so users cannot self-promote `role` or `license_tier`.
 - [x] **Remove `SUPABASE_SERVICE_ROLE_KEY`** from `.env.example` and client-side `engine/supabase_sync.py` (keep strictly server-side).
 - [x] **Keep founder handoff notes out of Git** (`SESSION_HANDOFF_*.md` added to `.gitignore`).
-- [ ] **Review git diff & push `main`** to `apexcg25-369/SutraTrading.git`.
+- [x] **Review git diff & push `main`** to `apexcg25-369/SutraTrading.git` (`48175c1` + `3d27018`).
+- [x] **Apply hardened `supabase/schema.sql`** in Supabase SQL Editor (`redeem_sutra_license()` verified `200` auth-gated).
+- [x] **Build Stripe → Supabase Edge Function** (`supabase/functions/stripe-webhook/index.ts`, includes Resend automated email delivery).
+- [x] **Clean-folder smoke test** of `dist/SutraFlow_Trading_Desk_v2.9_BYOK.zip` (`51 files`, `32 .py` compiled, `0` secrets, `0` bad files).
 - [x] **Add EULA / Terms / non-RIA disclaimer** ([`docs/EULA_AND_DISCLAIMER.md`](docs/EULA_AND_DISCLAIMER.md)) and bundle into release ZIP.
-- [x] **Rebuild sanitized release ZIP:** `dist/SutraFlow_Trading_Desk_v2.9_BYOK.zip` (50 files, 242.3 KB, P0 fixes + EULA + v2.9 research loop + scheduling scripts).
+- [x] **Rebuild sanitized release ZIP:** `dist/SutraFlow_Trading_Desk_v2.9_BYOK.zip` (51 files, 245.8 KB, P0 fixes + EULA + v2.9 research loop + scheduling scripts).
+- [x] **Register Windows Scheduled Tasks (hidden via `pythonw.exe`):** `SutraFlow_Nightly_Research_Loop` (`02:00 AM`) and `SutraFlow_Morning_Digest` (`06:00 AM`).
+- [x] **Generate & sync 5 marketing deliverables** in `marketing/`.
+
+### Remaining External Switches
+- [ ] Add `NTFY_TOPIC` (or `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`) to `01_TRADING\.env` for phone push delivery.
+- [ ] Deploy `supabase/functions/stripe-webhook/index.ts` and set `STRIPE_WEBHOOK_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optional `RESEND_API_KEY`.
+- [ ] Verify `support@sutraflow.app` inbox/DNS routing.
+- [x] **Build standalone `trade.sutraflow.us` storefront & customer portal:** `site/` (`index.html`, `trust.html`, `portal.html`, `portal.js`, `config.js`, `styles.css`, `_redirects`, `DEPLOY_TRADE_SUBDOMAIN.md`) — zero changes to `sutraflow.us`.
 
 ### P1 — `v2.9` Nightly Research Loop & Morning Digest
 - [x] Add `duckdb>=1.0.0` to `requirements.txt` (install when setting up fresh `.venv`).
@@ -98,7 +109,8 @@ flowchart TD
 - [x] **Add auto-gating watchlist state** (`cache/watchlist_state.json`) wired into `morning_digest.py`.
 - [x] **Add heartbeat watchdog** (`engine/watchdog.py` — dead-man's switch for `:8787` + `watchlist_state.json` freshness).
 - [x] Add scheduling scripts (`scripts/cron_example.txt`, `scripts/setup_windows_tasks.ps1`).
-- [ ] Run `scripts/setup_windows_tasks.ps1` (or install `scripts/cron_example.txt`) after setting `NTFY_TOPIC` / Telegram keys.
+- [x] Run `scripts/setup_windows_tasks.ps1` (installed `SutraFlow_Nightly_Research_Loop` @ 02:00 PT & `SutraFlow_Morning_Digest` @ 06:00 PT Mon–Fri).
+  - [x] **Fixed Task Scheduler `0x800710E0` (`2147946720`) skip from `12/24/2026`:** Updated both tasks & `scripts/setup_windows_tasks.ps1` with `-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable` and fixed `morning_digest.py` 24h vs rolling FIFO journal reporting (`12/25/2026`).
 
 ### P2 — Strategy, Infrastructure & Live Broker Activation
 - [ ] **Supabase Setup:** Apply hardened `supabase/schema.sql` in Supabase SQL Editor.
